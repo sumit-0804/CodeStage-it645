@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+backend/node_modules/
+
+# env files
+.env
+backend/.env
+frontend/.env
+infra/judge0.conf
+.local/
+backend/uploads/
+backend/plans/
+backend/payload.json
+backend/src/testQueue.js
+frontend/README.md
+
+# logs
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+#md files
+codestage_analysis.md
+CORE_FUNCTIONALITY.md
