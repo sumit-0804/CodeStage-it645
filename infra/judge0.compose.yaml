@@ -1,0 +1,44 @@
+x-judge0: &judge0
+  image: judge0/judge0:1.13.1
+  privileged: true
+  volumes:
+    - ./judge0.conf:/judge0.conf:ro
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  server:
+    <<: *judge0
+    ports:
+      - "127.0.0.1:2358:2358"
+
+  workers:
+    <<: *judge0
+    command: ["./scripts/workers"]
+
+  db:
+    image: postgres:16.2
+    env_file: judge0.conf
+    volumes:
+      - judge0-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.2.4
+    env_file: judge0.conf
+    command: ["sh", "-c", "exec redis-server --appendonly no --requirepass \"$$REDIS_PASSWORD\""]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  judge0-data:
