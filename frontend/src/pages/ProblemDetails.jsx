@@ -229,17 +229,17 @@ function ProblemDetails() {
   const spinnerFrame = ["/", "-", "\\", "|"][spinnerIdx];
 
   return (
-    <div className="h-screen bg-mesh-brutal flex flex-col overflow-hidden font-mono text-white">
+    <div className="flex min-h-dvh flex-col bg-mesh-brutal font-mono text-white lg:h-dvh lg:overflow-hidden">
       <Navbar />
 
-      <div
+      <main
         ref={containerRef}
-        className={`flex-1 flex overflow-hidden ${isResizingH || isResizingV ? 'select-none' : 'select-auto'}`}
+        className={`flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row lg:overflow-hidden ${isResizingH || isResizingV ? 'select-none' : 'select-auto'}`}
       >
         {/* ── LEFT: PROBLEM PANEL ── */}
         <div
-          className="flex flex-col border-r-2 border-border bg-black min-w-[300px]"
-          style={{ width: `${leftWidth}%` }}
+          className="flex w-full min-w-0 shrink-0 flex-col border-b-2 border-border bg-black lg:w-[var(--problem-width)] lg:min-w-[300px] lg:border-r-2 lg:border-b-0"
+          style={{ "--problem-width": `${leftWidth}%` }}
         >
           {/* Header */}
           <div className="p-4 border-b-2 border-border">
@@ -248,7 +248,7 @@ function ProblemDetails() {
               <DifficultyBadge difficulty={problem.difficulty} />
             </div>
             {stats && (
-              <div className="flex gap-3 text-[10px] text-text-dim font-black uppercase tracking-tight">
+              <div className="flex flex-wrap gap-3 text-[10px] text-text-dim font-black uppercase tracking-tight">
                 <span>SOLVED: {stats.acceptedSubmissions}</span>
                 <span>ATTEMPTS: {stats.totalSubmissions}</span>
                 <span className="text-accent underline decoration-accent/30 decoration-2 underline-offset-4">RATE: {stats.acceptanceRate}</span>
@@ -257,12 +257,12 @@ function ProblemDetails() {
           </div>
 
           {/* Tab Bar */}
-          <div className="flex bg-surface border-b border-border">
+          <div className="flex flex-wrap border-b border-border bg-surface">
             {["description", "testcases", "history"].map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`px-4 py-2 text-[10px] font-black uppercase border-r border-border cursor-pointer transition-colors ${
+                className={`cursor-pointer border-r border-border px-3 py-2 text-[10px] font-black uppercase transition-colors sm:px-4 ${
                   activeTab === tab ? "bg-black text-accent border-b border-b-accent" : "text-text-muted hover:bg-black/40"
                 }`}
               >
@@ -282,21 +282,22 @@ function ProblemDetails() {
         {/* Resizer H */}
         <div 
           onMouseDown={startResizingH} 
-          className="w-1 cursor-col-resize hover:bg-accent transition-colors active:bg-accent h-full"
+          className="hidden h-full w-1 shrink-0 cursor-col-resize transition-colors hover:bg-accent active:bg-accent lg:block"
         />
 
         {/* ── RIGHT: EDITOR + OUTPUT ── */}
         <div
           ref={rightPanelRef}
-          className="flex-1 flex flex-col min-w-0"
+          className="flex min-w-0 flex-1 flex-col"
         >
           {/* Top Panel: Editor */}
           <div 
-            className="flex flex-col min-h-[100px]"
-            style={{ height: `${topHeight}%` }}
+            className="flex min-h-96 flex-col lg:h-[var(--editor-height)] lg:min-h-[100px]"
+            style={{ "--editor-height": `${topHeight}%` }}
           >
-            <div className="px-4 py-1.5 bg-surface border-b border-border flex justify-between items-center z-10">
+            <div className="z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 sm:px-4">
               <select
+                aria-label="Programming language"
                 value={language}
                 onChange={(e) => handleLanguageChange(e.target.value)}
                 className="bg-black text-accent border border-border text-[10px] font-black px-2 py-0.5 outline-none focus:border-accent appearance-none cursor-pointer hover:bg-border/20 transition-colors"
@@ -305,7 +306,7 @@ function ProblemDetails() {
                 {LANGUAGES.map((l) => <option key={l.id} value={l.id} className="bg-black">{l.label.toUpperCase()}</option>)}
               </select>
               
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
                 {draftSaved && (
                   <span className="text-[9px] font-black text-success/60 tracking-widest animate-pulse">
                     [DRAFT_SAVED]
@@ -336,7 +337,7 @@ function ProblemDetails() {
               </div>
             </div>
             
-            <div className="flex-1 overflow-hidden">
+            <div className="h-72 min-w-0 flex-1 overflow-hidden lg:h-auto lg:min-h-0">
               <CodeEditor code={code} setCode={setCode} language={language} height="100%" />
             </div>
           </div>
@@ -344,11 +345,11 @@ function ProblemDetails() {
           {/* Resizer V */}
           <div 
             onMouseDown={startResizingV} 
-            className="h-1 cursor-row-resize hover:bg-accent transition-colors active:bg-accent border-y border-border"
+            className="hidden h-1 shrink-0 cursor-row-resize border-y border-border transition-colors hover:bg-accent active:bg-accent lg:block"
           />
 
           {/* Bottom Panel: Output */}
-          <div className="flex-1 bg-black overflow-hidden flex flex-col">
+          <div className="flex min-h-48 flex-1 flex-col overflow-hidden bg-black lg:min-h-0">
             <div className="terminal-header">
               STDOUT // TERMINAL_OUTPUT
             </div>
@@ -362,7 +363,7 @@ function ProblemDetails() {
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
@@ -372,7 +373,7 @@ function ProblemDetails() {
 function DescriptionTab({ problem }) {
   return (
     <div className="font-mono text-xs leading-relaxed text-text-muted space-y-6">
-      <div className="whitespace-pre-wrap">{problem.description}</div>
+      <div className="whitespace-pre-wrap wrap-break-word">{problem.description}</div>
       
       {problem.sampleInput && (
         <section>
