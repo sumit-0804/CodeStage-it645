@@ -19,7 +19,7 @@ function Submission() {
       try {
         const res = await submissionsAPI.getById(submissionId);
         setSubmission(res.data);
-      } catch (err) {
+      } catch {
         setError("ERROR: ACCESS_DENIED // RECORD_NOT_FOUND");
       } finally {
         setLoading(false);

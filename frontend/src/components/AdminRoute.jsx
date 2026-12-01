@@ -14,17 +14,17 @@ function AdminRoute({ children }) {
     return <Navigate to="/login" replace />;
   }
 
+  let user;
   try {
-    const user = JSON.parse(userStr);
-    if (user.role !== "admin") {
-      return <Navigate to="/home" replace />;
-    }
-  } catch (error) {
+    user = JSON.parse(userStr);
+  } catch {
     // In case localStorage user is malformed
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     return <Navigate to="/login" replace />;
   }
+
+  if (user?.role !== "admin") return <Navigate to="/home" replace />;
 
   return children;
 }

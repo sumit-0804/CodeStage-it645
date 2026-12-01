@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { problemsAPI } from "../services/api";
 import Navbar from "../components/Navbar";
 import { Plus, Edit2, Trash2, X, PlusCircle, MinusCircle } from "lucide-react";
@@ -20,7 +20,6 @@ function Admin() {
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
   const limit = 10;
 
   // Modal State
@@ -30,23 +29,22 @@ function Admin() {
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState("");
 
-  const fetchProblems = async () => {
+  const fetchProblems = useCallback(async () => {
     setLoading(true);
     try {
       const res = await problemsAPI.getAll({ page: currentPage, limit });
       setProblems(res.data.problems || []);
       setTotalPages(res.data.pagination?.totalPages || 1);
-      setTotalCount(res.data.pagination?.total || 0);
-    } catch (err) {
+    } catch {
       setError("CRITICAL_ERROR: DATA_LOAD_FAILED");
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, limit]);
 
   useEffect(() => {
     fetchProblems();
-  }, [currentPage]);
+  }, [fetchProblems]);
 
   // Handle Form changes
   const handleChange = (e) => {
@@ -91,7 +89,7 @@ function Admin() {
             ? res.data.testCases 
             : [{ input: "", output: "", isHidden: false }],
         });
-      } catch (err) {
+      } catch {
         setFormError("Failed to fetch problem details.");
       } finally {
         setFormLoading(false);

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { problemsAPI } from "../services/api";
 import ProblemCard from "../components/ProblemCard";
 import Navbar from "../components/Navbar";
@@ -56,7 +55,7 @@ function Problems() {
         if (res.data.globalStats) {
           setGlobalStats(res.data.globalStats);
         }
-      } catch (err) {
+      } catch {
         setError("CRITICAL_ERROR: DATA_LOAD_FAILED");
       } finally {
         setLoading(false);
@@ -242,6 +241,4 @@ function StatBox({ label, value, colorClass }) {
 
 // Add th-brutal to @layer components in index.css if needed, or use inline classes.
 // I'll use a local constant for now since I didn't add th-brutal to index.css yet.
-const thStyle = "px-4 py-3 text-[10px] font-black text-text-dim uppercase tracking-widest cursor-pointer select-none hover:text-white transition-colors duration-75";
-
 export default Problems;

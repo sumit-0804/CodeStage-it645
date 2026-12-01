@@ -1,7 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
-import { useAuth } from "../context/AuthContext";
 import { userAPI } from "../services/api";
-import { useToast } from "../context/ToastContext";
+import { useToast } from "../context/toast";
 import Navbar from "../components/Navbar";
 import RouteLoader from "../components/RouteLoader";
 import { Droplet, Crosshair, Shield, Crown, Zap, Flame, Sword, Skull, Target, Award } from "lucide-react";
@@ -12,7 +11,6 @@ const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
  * Profile — Brutalist user profile with heatmap, stats, badges, and activity log.
  */
 function Profile() {
-  const { user: authUser } = useAuth();
   const { addToast } = useToast();
 
   const [profile, setProfile] = useState(null);
@@ -27,14 +25,14 @@ function Profile() {
       try {
         const res = await userAPI.getProfile();
         setProfile(res.data);
-      } catch (err) {
+      } catch {
         addToast("Failed to load profile", "error");
       } finally {
         setLoading(false);
       }
     };
     fetchProfile();
-  }, []);
+  }, [addToast]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -89,7 +87,7 @@ function Profile() {
         user: { ...prev.user, profilePicture: res.data.profilePicture },
       }));
       addToast("Avatar updated", "success");
-    } catch (err) {
+    } catch {
       addToast("Failed to upload avatar", "error");
     } finally {
       setUploadingAvatar(false);

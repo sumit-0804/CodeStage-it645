@@ -1,7 +1,5 @@
-import { createContext, useState, useContext, useCallback } from "react";
-
-// Create context
-export const AuthContext = createContext();
+import { useState, useCallback } from "react";
+import { AuthContext } from "./auth";
 
 /**
  * AuthProvider — wraps the entire app to supply auth state.
@@ -45,13 +43,4 @@ export const AuthProvider = ({ children }) => {
       {children}
     </AuthContext.Provider>
   );
-};
-
-/**
- * Convenience hook — throws if used outside AuthProvider.
- */
-export const useAuth = () => {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
-  return ctx;
 };

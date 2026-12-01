@@ -42,7 +42,6 @@ function SubmissionPanel({ submission, isPolling, isRunning }) {
   const isCompileError = status === "Compilation Error";
   const isRuntimeError = status === "Runtime Error";
 
-  const statusColorClass = isAccepted ? "text-success border-success" : "text-error border-error";
   const statusBgClass = isAccepted ? "bg-success/10" : "bg-error/10";
 
   return (

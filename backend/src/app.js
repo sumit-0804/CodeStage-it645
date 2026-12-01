@@ -32,7 +32,7 @@ app.use("/api/problems", problemRoutes);
 app.use("/api/submissions", submissionRoutes);
 app.use("/api/leaderboard", leaderboardRoutes);
 
-// Health check endpoint for keep-alive pings
+// API liveness endpoint
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     status: "healthy",

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 import { Terminal, Cpu, Trophy, Zap, ArrowRight, Shield } from "lucide-react";
 
 /**

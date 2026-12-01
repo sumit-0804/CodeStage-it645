@@ -24,8 +24,9 @@ function Leaderboard() {
         ]);
         setOverall(overallRes.data);
         setDaily(dailyRes.data);
-      } catch (_) {}
-      finally { setLoading(false); }
+      } catch {
+        // Keep the empty rankings when the leaderboard is unavailable.
+      } finally { setLoading(false); }
     };
     fetchData();
   }, []);

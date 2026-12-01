@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { problemsAPI } from "../services/api";
 import ProblemCard from "../components/ProblemCard";
 import Navbar from "../components/Navbar";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth";
 
 /**
  * Dashboard — Brutalist Developer Dashboard refactored to clean Tailwind.
@@ -24,8 +24,9 @@ function Dashboard() {
         if (res.data.globalStats) {
           setGlobalStats(res.data.globalStats);
         }
-      } catch (_) {}
-      finally { setLoading(false); }
+      } catch {
+        // Keep the empty dashboard state when the problem list is unavailable.
+      } finally { setLoading(false); }
     };
     fetch();
   }, []);

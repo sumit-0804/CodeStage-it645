@@ -1,6 +1,9 @@
 x-judge0: &judge0
-  image: judge0/judge0:1.13.1
+  image: codestage/judge0:1.13.1-isolate2.7
+  build:
+    context: ./judge0-image
   privileged: true
+  cgroup: private
   volumes:
     - ./judge0.conf:/judge0.conf:ro
   depends_on:
@@ -14,6 +17,11 @@ services:
     <<: *judge0
     ports:
       - "127.0.0.1:2358:2358"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:2358/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   workers:
     <<: *judge0

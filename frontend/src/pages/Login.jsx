@@ -1,7 +1,7 @@
 import { useState, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { authAPI } from "../services/api";
-import { AuthContext } from "../context/AuthContext";
+import { AuthContext } from "../context/auth";
 import RouteLoader from "../components/RouteLoader";
 
 /**

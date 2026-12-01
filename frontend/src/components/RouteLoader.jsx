@@ -17,13 +17,10 @@ const MESSAGES = [
  * RouteLoader — A full-screen Brutalist transition loader.
  */
 function RouteLoader() {
-  const [message, setMessage] = useState(MESSAGES[0]);
+  const [message] = useState(() => MESSAGES[Math.floor(Math.random() * MESSAGES.length)]);
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    // Randomize message once per load
-    setMessage(MESSAGES[Math.floor(Math.random() * MESSAGES.length)]);
-
     // Simulate progress
     const interval = setInterval(() => {
       setProgress((p) => {

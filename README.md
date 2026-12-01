@@ -2,7 +2,9 @@
 
 CodeStage is a MERN coding-practice platform. Candidates browse and filter problems, run code against visible cases, and submit solutions for grading against visible and hidden cases. Profiles track activity and solved problems. The leaderboard ranks users by solved problems, and admins manage the problem bank.
 
-- [Live application](https://code-stage.vercel.app/)
+- [Live application on Vercel](https://code-stage-it645.vercel.app/)
+- [Production API health on Render](https://codestage-it645-api.onrender.com/api/health)
+- [GitHub deployment history](https://github.com/sumit-0804/CodeStage-it645/deployments)
 - [Original project and commit history](https://github.com/unadkat7/CodeStage)
 
 ## Team
@@ -15,7 +17,7 @@ CodeStage is a MERN coding-practice platform. Candidates browse and filter probl
 
 ## Local setup
 
-Use Node.js 22.12+ and Docker with Compose. Run the following from the repository root in PowerShell. These commands create local configuration if the files are absent.
+Use Node.js 22.12+ and Docker with Compose on an x86-64 Linux engine with cgroup v2. On Windows, select Linux containers in Docker Desktop. Run the following from the repository root in PowerShell. These commands create local configuration if the files are absent.
 
 ```powershell
 if (!(Test-Path infra/judge0.conf)) {
@@ -34,7 +36,7 @@ if (!(Test-Path backend/.env)) {
 }
 if (!(Test-Path frontend/.env)) { Copy-Item frontend/.env.example frontend/.env }
 docker compose up -d --wait
-docker compose -f infra/judge0.compose.yaml up -d --wait
+docker compose -f infra/judge0.compose.yaml up -d --build --wait
 npm ci --prefix backend
 npm ci --prefix frontend
 npm run seed --prefix backend
@@ -42,7 +44,9 @@ npm run seed --prefix backend
 
 In separate terminals, run `npm start --prefix backend` and `npm run dev --prefix frontend`. Open [the local frontend](http://localhost:5173). The backend includes both the Express API and the BullMQ worker. `npm run seed --prefix backend` adds missing sample problems by title.
 
-Judge0 CE 1.13.1 uses a Linux sandbox. If the direct Python execution check returns an internal error on Docker Desktop, use the [upstream Ubuntu 22.04 and cgroup setup](https://github.com/judge0/judge0/releases/tag/v1.13.1#deployment-procedure) in a Linux VM. Copy `infra/judge0.conf.example` to `infra/judge0.conf` there and fill in three random secrets. Run its Compose stack in the VM. Keep Judge0 bound to loopback and forward its port through SSH with `ssh -N -L 2358:127.0.0.1:2358 user@judge0-vm`. Copy that VM’s `AUTHN_TOKEN` value into the backend’s `JUDGE0_AUTH_TOKEN`.
+The Judge0 image builds [Isolate 2.7](https://github.com/ioi/isolate/tree/v2.7) for cgroup v2 and retains cgroup-backed CPU and memory limits in the server and worker containers. The first build downloads the pinned Isolate source and the build dependencies. Run **Judge0 preflight** in the Postman collection before using **Run** or **Submit**. The Python request should return status ID `3` and output `42`.
+
+If Judge0 cannot initialize its cgroup on your Docker engine, run the same Compose file on a cgroup v2 Linux VM and forward its loopback port with `ssh -N -L 2358:127.0.0.1:2358 user@judge0-vm`. Set the backend's `JUDGE0_AUTH_TOKEN` to the VM's `AUTHN_TOKEN`.
 
 ## Environment variables
 
@@ -94,3 +98,13 @@ docker compose exec mongo mongosh codestage --quiet --eval 'db.users.updateOne({
 Avatar uploads also support manual checks when Cloudinary is configured: send a small image in the multipart `avatar` field to `/users/upload-avatar` using a candidate token. The API returns `400` for missing input or `401` for missing authentication where applicable.
 
 Judge0 runs on `http://127.0.0.1:2358` and uses `X-Auth-Token` when configured. The frontend calls CodeStage. The Express service and its worker call Judge0 from the backend.
+
+## Deploy with Render, MongoDB Atlas, and Vercel
+
+The [Render Blueprint](render.yaml) creates one Free web service for Express and the BullMQ worker, plus a private Free Render Key Value queue in Singapore. MongoDB Atlas stores application data, Vercel hosts the frontend, and OnlineCompiler.io runs submissions through its Judge0-compatible API. Render can put the service to sleep when idle, and a queue restart can drop pending jobs. [Render free-tier limits](https://render.com/docs/free)
+
+1. **Prepare Atlas.** Create a dedicated database user with read/write access to the application database. Copy the Atlas Node.js connection string and include the database name before the query string. Preserve its capitalization if you already have a database. Add the Render region's outbound CIDR ranges to the Atlas project access list. Check the web service's **Connect → Outbound** tab once it is created. If you add the ranges after the first deploy attempt, retry the failed deploy. [Atlas connection setup](https://www.mongodb.com/docs/atlas/connect-to-database-deployment/) · [Render outbound addresses](https://render.com/docs/outbound-ip-addresses)
+2. **Get a hosted compiler key.** Create an OnlineCompiler.io key. The Blueprint sets `JUDGE0_API_URL` to `https://api.onlinecompiler.io/api/judge0`. Enter your key as `JUDGE0_AUTH_TOKEN` in Render. [Get an API key](https://api.onlinecompiler.io/compilers/api-keys/) · [Judge0 compatibility](https://onlinecompiler.io/docs/judge0)
+3. **Connect the repository to Render.** Create a Blueprint from the GitHub branch containing these changes. Enter `MONGO_URI`, `JUDGE0_AUTH_TOKEN`, and `CLIENT_URL` when prompted. Use the intended Vercel origin for `CLIENT_URL` without a trailing slash. If the final Vercel URL is assigned later, update that setting and redeploy the API. Render generates `JWT_SECRET` and links the private queue. On startup, the service seeds missing problems before launching the API and worker. [Render Blueprints](https://render.com/docs/infrastructure-as-code)
+4. **Deploy the frontend to Vercel.** Import the same GitHub branch, select `frontend` as the root directory, and choose Vite with Node.js 22.x. Set `VITE_API_BASE_URL` to the new Render service's HTTPS origin plus `/api`. Set `VITE_BACKEND_URL` to the same origin without `/api`. Deploy after setting the variables and verify that the Vercel origin matches `CLIENT_URL` on Render. Keep database credentials and the Judge0 token in Render. [Vercel Vite setup](https://vercel.com/docs/frameworks/frontend/vite)
+5. **Verify the release.** Check `/api/health` and run the Postman collection's **Candidate flow** with `baseUrl` set to the deployed API URL ending in `/api`. This creates a test account and verifies that the worker grades a queued submission. Run **Judge0 preflight** separately with the hosted compiler URL as `judge0` and your compiler key as `judge0Token`. Run **Admin CRUD** against the local test database. In the Vercel frontend, check a wrong answer, an accepted submission, submission history, and the leaderboard. Record the Git commit shown in the Render and Vercel deployment details. Keep the previous working release available for rollback.

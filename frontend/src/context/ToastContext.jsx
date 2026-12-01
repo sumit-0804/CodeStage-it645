@@ -1,11 +1,12 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
-
-const ToastContext = createContext();
-
-export const useToast = () => useContext(ToastContext);
+import { useState, useCallback } from "react";
+import { ToastContext } from "./toast";
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+
+  const removeToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
 
   const addToast = useCallback((message, type = "info") => {
     const id = Date.now();
@@ -15,11 +16,7 @@ export function ToastProvider({ children }) {
     setTimeout(() => {
       removeToast(id);
     }, 3500);
-  }, []);
-
-  const removeToast = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
+  }, [removeToast]);
 
   return (
     <ToastContext.Provider value={{ addToast, removeToast }}>

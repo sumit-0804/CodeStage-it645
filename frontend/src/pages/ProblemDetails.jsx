@@ -1,11 +1,12 @@
 import { useEffect, useState, useRef, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { problemsAPI, submissionsAPI } from "../services/api";
-import CodeEditor, { LANGUAGES, STARTER_CODE } from "../components/CodeEditor";
+import CodeEditor from "../components/CodeEditor";
+import { LANGUAGES, STARTER_CODE } from "../components/codeEditorLanguages";
 import SubmissionPanel from "../components/SubmissionPanel";
 import Navbar from "../components/Navbar";
 import { DifficultyBadge } from "../components/ProblemCard";
-import { useToast } from "../context/ToastContext";
+import { useToast } from "../context/toast";
 
 const POLL_INTERVAL = 2000;
 const DRAFT_KEY_PREFIX = "codestage_draft_";
@@ -16,7 +17,6 @@ const DRAFT_KEY_PREFIX = "codestage_draft_";
  */
 function ProblemDetails() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { addToast } = useToast();
 
   // 1. DATA STATE
@@ -30,14 +30,18 @@ function ProblemDetails() {
     try {
       const saved = localStorage.getItem(DRAFT_KEY_PREFIX + id);
       if (saved) return JSON.parse(saved).language || LANGUAGES[0].id;
-    } catch {}
+    } catch {
+      // Use the default language when the saved draft is unreadable.
+    }
     return LANGUAGES[0].id;
   });
   const [code, setCode] = useState(() => {
     try {
       const saved = localStorage.getItem(DRAFT_KEY_PREFIX + id);
       if (saved) return JSON.parse(saved).code || STARTER_CODE[LANGUAGES[0].id];
-    } catch {}
+    } catch {
+      // Use the starter code when the saved draft is unreadable.
+    }
     return STARTER_CODE[LANGUAGES[0].id];
   });
   const [draftSaved, setDraftSaved] = useState(false);
@@ -79,40 +83,13 @@ function ProblemDetails() {
         if (probRes.status === "fulfilled") setProblem(probRes.value.data);
         if (statsRes.status === "fulfilled") setStats(statsRes.value.data);
         if (histRes.status === "fulfilled") setHistory(histRes.value.data);
-      } catch (_) {}
-      finally { setLoading(false); }
+      } catch {
+        // Keep the current view if loading fails before the requests settle.
+      } finally { setLoading(false); }
     };
     fetchAll();
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
   }, [id]);
-
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.ctrlKey && e.key === "'") {
-        e.preventDefault();
-        handleRun();
-      } else if (e.ctrlKey && e.key === "Enter") {
-        e.preventDefault();
-        handleSubmit();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [code, language]);
-
-  useEffect(() => {
-    if (isResizingH || isResizingV) {
-      window.addEventListener("mousemove", resize);
-      window.addEventListener("mouseup", stopResizing);
-    } else {
-      window.removeEventListener("mousemove", resize);
-      window.removeEventListener("mouseup", stopResizing);
-    }
-    return () => {
-      window.removeEventListener("mousemove", resize);
-      window.removeEventListener("mouseup", stopResizing);
-    };
-  }, [isResizingH, isResizingV]);
 
   useEffect(() => {
     let interval;
@@ -218,6 +195,31 @@ function ProblemDetails() {
       if (newH > 15 && newH < 85) setTopHeight(newH);
     }
   }, [isResizingH, isResizingV]);
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if (isAnyBusy || !event.ctrlKey) return;
+      if (event.key === "'") {
+        event.preventDefault();
+        handleRun();
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        handleSubmit();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [handleRun, handleSubmit, isAnyBusy]);
+
+  useEffect(() => {
+    if (!isResizingH && !isResizingV) return;
+    window.addEventListener("mousemove", resize);
+    window.addEventListener("mouseup", stopResizing);
+    return () => {
+      window.removeEventListener("mousemove", resize);
+      window.removeEventListener("mouseup", stopResizing);
+    };
+  }, [isResizingH, isResizingV, resize, stopResizing]);
 
   // ── 9. TERMINAL-STAGE RETURNS ──
   // These must stay below ALL hook calls to prevent "Rule of Hooks" violations.
