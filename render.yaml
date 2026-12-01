@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: codestage-it645-api
+    runtime: node
+    region: singapore
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm run seed && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: ">=22.12.0 <23.0.0"
+      - key: CLIENT_URL
+        sync: false
+      - key: MONGO_URI
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          name: codestage-it645-queue
+          type: keyvalue
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: JUDGE0_API_URL
+        value: https://api.onlinecompiler.io/api/judge0
+      - key: JUDGE0_AUTH_TOKEN
+        sync: false
+
+  - type: keyvalue
+    name: codestage-it645-queue
+    region: singapore
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+    persistenceMode: "off"
